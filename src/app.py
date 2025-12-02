@@ -29,13 +29,53 @@ def sitemap():
     return generate_sitemap(app)
 
 
-@app.route('/members', methods=['GET'])
-def handle_hello():
+@app.route('/members', methods=['GET', 'POST'])
+def handle_members():
     # This is how you can use the Family datastructure by calling its methods
-    members = jackson_family.get_all_members()
-    response_body = {"hello": "world",
-                     "family": members}
-    return jsonify(response_body), 200
+    if request.method == 'GET':
+      members = jackson_family.get_all_members()
+      return jsonify(members), 200
+    
+    elif request.method == 'POST':
+      data = request.get_json(silent=True)
+      if not data:
+        return jsonify({'msg': 'Check JSON body'}), 400
+      
+      new_member = {
+        'id': data.get('id'),
+        'first_name': data.get('first_name'),
+        'age': data.get('age'),
+        'lucky_numbers': data.get('lucky_numbers'),
+        'last_name': jackson_family.last_name
+      }
+
+      if new_member['first_name'] is None or new_member['age'] is None or new_member['lucky_numbers'] is None:
+        return jsonify({'msg': 'Fields missing'}), 400
+      
+      created_member = jackson_family.add_member(new_member)
+      return jsonify(created_member), 200
+      
+
+@app.route('/members/<int:member_id>', methods=['DELETE'])
+def delete_member(member_id):
+  removed = jackson_family.delete_member(member_id)
+  if not removed:
+    return jsonify({'msg': 'Member not found'}), 404
+  return jsonify({'done': True}), 200
+
+
+@app.route('/members/<int:member_id>', methods=['GET'])
+def get_member(member_id):
+  member = jackson_family.get_member(member_id)
+  if not member:
+    return jsonify({'msg': 'Member not found'}), 404
+
+  return jsonify({
+    'id': member['id'],
+    'first_name': member['first_name'],
+    'age': member['age'],
+    'lucky_numbers': member['lucky_numbers'],
+  }), 200
 
 
 
